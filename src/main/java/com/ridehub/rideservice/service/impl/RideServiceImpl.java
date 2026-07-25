@@ -296,8 +296,18 @@ public class RideServiceImpl implements RideService {
 
         try {
 
+            String idempotencyKey = String.format("ride:%d:complete", ride.getId());
+
+            log.info(
+                    "Sending payment request with Idempotency-Key={}",
+                    idempotencyKey
+            );
+
             PaymentResponse paymentResponse =
-                    paymentClient.createPayment(paymentRequest);
+                    paymentClient.createPayment(
+                            idempotencyKey,
+                            paymentRequest
+                    );
 
             ride.setPaymentId(paymentResponse.getId());
             ride.setTransactionId(paymentResponse.getTransactionId());
