@@ -15,10 +15,15 @@ public class InternalRideController {
     @PutMapping("/{rideId}/payment-status")
     public void updatePaymentStatus(
             @PathVariable Long rideId,
-            @RequestBody UpdatePaymentStatusRequest request) {
+            @RequestBody UpdatePaymentStatusRequest request,
+            @PathVariable Long paymentId,
+            @PathVariable String transactionId) {
 
         rideService.updatePaymentStatus(
                 rideId,
-                request.getPaymentStatus());
+                request.getPaymentStatus(),
+                paymentId,
+                transactionId
+        );
     }
 }

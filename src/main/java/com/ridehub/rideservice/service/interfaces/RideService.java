@@ -30,6 +30,8 @@ public interface RideService {
 
     RideResponse updatePaymentStatus(
             Long rideId,
-            PaymentStatus paymentStatus
-    );
+            PaymentStatus paymentStatus,
+            Long paymentId,
+            String transactionId
+            );
 }
