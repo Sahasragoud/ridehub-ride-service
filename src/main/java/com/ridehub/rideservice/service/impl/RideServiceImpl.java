@@ -18,14 +18,10 @@ import com.ridehub.rideservice.fare.constant.FareBreakdown;
 import com.ridehub.rideservice.fare.dto.FareBreakdownResponse;
 import com.ridehub.rideservice.fare.service.FareService;
 import com.ridehub.rideservice.fare.utility.DistanceCalculator;
-import com.ridehub.rideservice.paymentClient.PaymentClient;
-import com.ridehub.rideservice.paymentClient.dto.request.PaymentRequest;
-import com.ridehub.rideservice.paymentClient.dto.response.PaymentResponse;
-import com.ridehub.rideservice.paymentClient.enums.Currency;
-import com.ridehub.rideservice.paymentClient.enums.PaymentMethod;
+import com.ridehub.rideservice.kafka.dto.*;
+import com.ridehub.rideservice.kafka.publisher.RideEventPublisher;
 import com.ridehub.rideservice.repository.RideRepository;
 import com.ridehub.rideservice.service.interfaces.RideService;
-import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,7 +39,8 @@ public class RideServiceImpl implements RideService {
     private final DriverClient driverClient;
     private final FareService fareService;
     private final CouponService couponService;
-    private final PaymentClient paymentClient;
+    private final RideEventPublisher rideEventPublisher;
+
 
     @Override
     public RideResponse requestRide(
@@ -96,6 +93,16 @@ public class RideServiceImpl implements RideService {
                 .build();
 
         Ride savedRide = rideRepository.save(ride);
+        rideEventPublisher.publishRideCreated(
+
+                RideCreatedEvent.builder()
+                        .rideId(savedRide.getId())
+                        .riderId(savedRide.getRiderId())
+                        .pickupLocation(savedRide.getPickupAddress())
+                        .dropLocation(savedRide.getDropAddress())
+                        .createdAt(savedRide.getCreatedAt())
+                        .build()
+        );
 
         log.info("Ride created successfully. Ride ID: {}", savedRide.getId());
 
@@ -143,7 +150,15 @@ public class RideServiceImpl implements RideService {
         ride.setRideStatus(RideStatus.CANCELLED);
 
         Ride updatedRide = rideRepository.save(ride);
-
+        rideEventPublisher.publishRideCancelled(
+                RideCancelledEvent.builder()
+                        .rideId(updatedRide.getId())
+                        .driverId(updatedRide.getDriverId())
+                        .riderId(updatedRide.getRiderId())
+                        .reason("Cancelled by rider")
+                        .cancelledAt(LocalDateTime.now())
+                        .build()
+        );
         log.info("Ride cancelled successfully. Ride ID: {}",
                 updatedRide.getId());
 
@@ -186,6 +201,16 @@ public class RideServiceImpl implements RideService {
         ride.setAcceptedAt(LocalDateTime.now());
 
         Ride savedRide = rideRepository.save(ride);
+        rideEventPublisher.publishRideCancelled(
+
+                RideCancelledEvent.builder()
+                        .rideId(savedRide.getId())
+                        .riderId(savedRide.getRiderId())
+                        .driverId(savedRide.getDriverId())
+                        .reason("Cancelled by rider")
+                        .cancelledAt(LocalDateTime.now())
+                        .build()
+        );
 
         return mapToResponse(savedRide);
     }
@@ -255,7 +280,14 @@ public class RideServiceImpl implements RideService {
         ride.setStartedAt(LocalDateTime.now());
 
         Ride updatedRide = rideRepository.save(ride);
+        rideEventPublisher.publishRideStarted(
 
+                RideStartedEvent.builder()
+                        .rideId(updatedRide.getId())
+                        .driverId(updatedRide.getDriverId())
+                        .startedAt(updatedRide.getStartedAt())
+                        .build()
+        );
         log.info("Ride started successfully. Ride ID: {}", updatedRide.getId());
         return mapToResponse(updatedRide);
     }
@@ -285,68 +317,36 @@ public class RideServiceImpl implements RideService {
 
         log.info("Ride requested for payment: {}", rideId);
 
-        PaymentRequest paymentRequest =
-                PaymentRequest.builder()
-                        .rideId(ride.getId())
-                        .payerId(ride.getRiderId())
-                        .amount(ride.getActualFare())
-                        .currency(Currency.INR)
-                        .paymentMethod(PaymentMethod.UPI)
-                        .build();
-
-        try {
-
-            String idempotencyKey = String.format("ride:%d:complete", ride.getId());
-
-            log.info(
-                    "Sending payment request with Idempotency-Key={}",
-                    idempotencyKey
-            );
-
-            PaymentResponse paymentResponse =
-                    paymentClient.createPayment(
-                            idempotencyKey,
-                            paymentRequest
-                    );
-
-            ride.setPaymentId(paymentResponse.getId());
-            ride.setTransactionId(paymentResponse.getTransactionId());
-            ride.setPaymentStatus(paymentResponse.getStatus());
-
-            rideRepository.save(ride);
-
-            log.info(
-                    "Payment created. Ride={}, Payment={}, Status={}",
-                    ride.getId(),
-                    paymentResponse.getId(),
-                    paymentResponse.getStatus()
-            );
-        }
-        catch (FeignException ex) {
-            log.error("Payment Service returned an error.", ex);
-
-            ride.setPaymentStatus(PaymentStatus.FAILED);
-        }
-        catch (Exception ex) {
-            log.error("Unexpected error while creating payment.", ex);
-
-            ride.setPaymentStatus(PaymentStatus.FAILED);
-        }
-
         Ride updatedRide = rideRepository.save(ride);
+        rideEventPublisher.publishRideCompleted(
+
+                RideCompletedEvent.builder()
+                        .rideId(updatedRide.getId())
+                        .riderId(updatedRide.getRiderId())
+                        .driverId(updatedRide.getDriverId())
+                        .fare(updatedRide.getActualFare())
+                        .completedAt(LocalDateTime.now())
+                        .build()
+
+        );
         return mapToResponse(updatedRide);
     }
 
     @Override
     public RideResponse updatePaymentStatus(
             Long rideId,
-            PaymentStatus paymentStatus) {
+            PaymentStatus paymentStatus,
+            Long paymentId,
+            String transactionId
+            ) {
 
         Ride ride = rideRepository.findById(rideId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Ride not found."));
 
         ride.setPaymentStatus(paymentStatus);
+        ride.setPaymentId(paymentId);
+        ride.setTransactionId(transactionId);
 
         Ride updatedRide = rideRepository.save(ride);
 
