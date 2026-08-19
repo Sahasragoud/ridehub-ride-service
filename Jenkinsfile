@@ -20,12 +20,12 @@ pipeline{
             steps{
                 withCredentials([
                     string(
-                        credentialsId: 'ridehub_ride_db-url'
+                        credentialsId: 'ridehub_ride_db-url',
                         variable: 'DB_URL'
                     ), usernamePassword(
-                        credentialsId: 'ridehub-db'
-                        usernameVariable: 'DB_USERNAME'
-                        passwordVariable: 'DB_PASSWORD'
+                        credentialsId: 'ridehub-db',
+                        usernameVariable: 'DB_USERNAME',
+                        passwordVariable: 'DB_PASSWORD',
                     )
                 ]){
                     sh 'mvn clean test'
