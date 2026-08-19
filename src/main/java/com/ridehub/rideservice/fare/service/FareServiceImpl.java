@@ -42,7 +42,7 @@ public class FareServiceImpl implements FareService {
                                 2,
                                 RoundingMode.HALF_UP);
 
-        BigDecimal total = subtotal.add(gst);E
+        BigDecimal total = subtotal.add(gst);
 
         if (total.compareTo(FareConstants.MINIMUM_FARE) < 0) {
             total = FareConstants.MINIMUM_FARE;

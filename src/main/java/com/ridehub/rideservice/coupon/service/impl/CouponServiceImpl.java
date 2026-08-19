@@ -74,21 +74,6 @@ public class CouponServiceImpl implements CouponService {
         return map(repository.save(coupon));
     }
 
-    private CouponResponse map(Coupon coupon) {
-
-        return CouponResponse.builder()
-                .id(coupon.getId())
-                .code(coupon.getCode())
-                .type(coupon.getType())
-                .value(coupon.getValue())
-                .minimumRideAmount(coupon.getMinimumRideAmount())
-                .maximumDiscount(coupon.getMaximumDiscount())
-                .active(coupon.getActive())
-                .expiryDate(coupon.getExpiryDate())
-                .createdAt(coupon.getCreatedAt())
-                .build();
-    }
-
     @Override
     public CouponValidationResponse applyCoupon(
             Long riderId,
@@ -155,6 +140,22 @@ public class CouponServiceImpl implements CouponService {
                 .message("Coupon applied successfully.")
                 .discount(discount)
                 .finalFare(finalFare)
+                .build();
+    }
+
+
+    private CouponResponse map(Coupon coupon) {
+
+        return CouponResponse.builder()
+                .id(coupon.getId())
+                .code(coupon.getCode())
+                .type(coupon.getType())
+                .value(coupon.getValue())
+                .minimumRideAmount(coupon.getMinimumRideAmount())
+                .maximumDiscount(coupon.getMaximumDiscount())
+                .active(coupon.getActive())
+                .expiryDate(coupon.getExpiryDate())
+                .createdAt(coupon.getCreatedAt())
                 .build();
     }
 }
