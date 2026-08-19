@@ -38,5 +38,21 @@ pipeline{
                 sh 'mvn package -DskipTests'
             }
         }
+
+        stage('Docker Build'){
+            steps{
+                sh 'docker build -t ridehub-ride-service:${BUILD_NUMBER} .'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Tests and build completed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the Jenkins console output.'
+        }
     }
 }
