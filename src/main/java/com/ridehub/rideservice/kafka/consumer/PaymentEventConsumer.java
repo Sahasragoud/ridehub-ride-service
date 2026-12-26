@@ -1,5 +1,6 @@
 package com.ridehub.rideservice.kafka.consumer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ridehub.rideservice.enums.PaymentStatus;
 import com.ridehub.rideservice.kafka.dto.PaymentCreatedEvent;
 import com.ridehub.rideservice.kafka.dto.PaymentFailedEvent;
@@ -19,97 +20,183 @@ import org.springframework.stereotype.Component;
 public class PaymentEventConsumer {
 
     private final RideService rideService;
+    private final ObjectMapper objectMapper;
 
     @KafkaListener(
             topics = "payment-created",
             groupId = "ride-service")
-    public void consumePaymentCreated(
-            PaymentCreatedEvent event) {
+    public void consumePaymentCreated(String message) {
 
-        log.info("Received PaymentCreatedEvent for ride {}", event.getRideId());
+        try {
+            PaymentCreatedEvent event =
+                    objectMapper.readValue(message, PaymentCreatedEvent.class);
 
-        rideService.updatePaymentStatus(
-                event.getRideId(),
-                PaymentStatus.PENDING,
-                event.getPaymentId(),
-                event.getTransactionId()
-        );
+            log.info(
+                    "Received PaymentCreatedEvent for ride {}",
+                    event.getRideId()
+            );
+
+            rideService.updatePaymentStatus(
+                    event.getRideId(),
+                    PaymentStatus.PENDING,
+                    event.getPaymentId(),
+                    event.getTransactionId()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to process payment-created event: {}",
+                    message,
+                    e
+            );
+        }
     }
 
     @KafkaListener(
             topics = "payment-succeeded",
             groupId = "ride-service")
-    public void consumePaymentSucceeded(
-            PaymentSucceededEvent event) {
+    public void consumePaymentSucceeded(String message) {
 
-        log.info("Received PaymentSucceededEvent for ride {}", event.getRideId());
+        try {
+            PaymentSucceededEvent event =
+                    objectMapper.readValue(message, PaymentSucceededEvent.class);
 
-        rideService.updatePaymentStatus(
-                event.getRideId(),
-                PaymentStatus.SUCCESS,
-                event.getPaymentId(),
-                event.getTransactionId()
-        );
+            log.info(
+                    "Received PaymentSucceededEvent for ride {}",
+                    event.getRideId()
+            );
+
+            rideService.updatePaymentStatus(
+                    event.getRideId(),
+                    PaymentStatus.SUCCESS,
+                    event.getPaymentId(),
+                    event.getTransactionId()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to process payment-succeeded event: {}",
+                    message,
+                    e
+            );
+        }
     }
 
     @KafkaListener(
             topics = "payment-failed",
             groupId = "ride-service")
-    public void consumePaymentFailed(
-            PaymentFailedEvent event) {
+    public void consumePaymentFailed(String message) {
 
-        log.info("Received PaymentFailedEvent for ride {}", event.getRideId());
+        try {
+            PaymentFailedEvent event =
+                    objectMapper.readValue(message, PaymentFailedEvent.class);
 
-        rideService.updatePaymentStatus(
-                event.getRideId(),
-                PaymentStatus.FAILED,
-                event.getPaymentId(),
-                event.getTransactionId()
-        );
+            log.info(
+                    "Received PaymentFailedEvent for ride {}",
+                    event.getRideId()
+            );
+
+            rideService.updatePaymentStatus(
+                    event.getRideId(),
+                    PaymentStatus.FAILED,
+                    event.getPaymentId(),
+                    event.getTransactionId()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to process payment-failed event: {}",
+                    message,
+                    e
+            );
+        }
     }
 
     @KafkaListener(
             topics = "payment-timeout",
             groupId = "ride-service")
-    public void consumePaymentTimeout(
-            PaymentTimeoutEvent event) {
+    public void consumePaymentTimeout(String message) {
 
-        log.info("Received PaymentTimeoutEvent for ride {}", event.getRideId());
+        try {
+            PaymentTimeoutEvent event =
+                    objectMapper.readValue(message, PaymentTimeoutEvent.class);
 
-        rideService.updatePaymentStatus(
-                event.getRideId(),
-                PaymentStatus.TIMEOUT,
-                event.getPaymentId(),
-                event.getTransactionId()
-        );
+            log.info(
+                    "Received PaymentTimeoutEvent for ride {}",
+                    event.getRideId()
+            );
+
+            rideService.updatePaymentStatus(
+                    event.getRideId(),
+                    PaymentStatus.TIMEOUT,
+                    event.getPaymentId(),
+                    event.getTransactionId()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to process payment-timeout event: {}",
+                    message,
+                    e
+            );
+        }
     }
 
     @KafkaListener(
             topics = "payment-refunded",
             groupId = "ride-service")
-    public void consumePaymentRefunded(
-            PaymentRefundedEvent event) {
+    public void consumePaymentRefunded(String message) {
 
-        log.info("Received PaymentRefundedEvent for ride {}", event.getRideId());
+        try {
+            PaymentRefundedEvent event =
+                    objectMapper.readValue(message, PaymentRefundedEvent.class);
 
-        rideService.updatePaymentStatus(
-                event.getRideId(),
-                PaymentStatus.REFUNDED,
-                event.getPaymentId(),
-                event.getRefundTransactionId()
-        );
+            log.info(
+                    "Received PaymentRefundedEvent for ride {}",
+                    event.getRideId()
+            );
+
+            rideService.updatePaymentStatus(
+                    event.getRideId(),
+                    PaymentStatus.REFUNDED,
+                    event.getPaymentId(),
+                    event.getRefundTransactionId()
+            );
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to process payment-refunded event: {}",
+                    message,
+                    e
+            );
+        }
     }
 
     @KafkaListener(
             topics = "payment-refund-failed",
             groupId = "ride-service")
-    public void consumePaymentRefundFailed(
-            PaymentRefundFailedEvent event) {
+    public void consumePaymentRefundFailed(String message) {
 
-        log.warn("Received PaymentRefundFailedEvent for ride {}", event.getRideId());
+        try {
+            PaymentRefundFailedEvent event =
+                    objectMapper.readValue(
+                            message,
+                            PaymentRefundFailedEvent.class
+                    );
 
-        // Keep payment status unchanged.
-        // Only log for now.
+            log.warn(
+                    "Received PaymentRefundFailedEvent for ride {}",
+                    event.getRideId()
+            );
+
+            // Keep payment status unchanged.
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to process payment-refund-failed event: {}",
+                    message,
+                    e
+            );
+        }
     }
-
 }
